@@ -6,12 +6,35 @@ whatever it last rendered: a completed run displays "Sourcing run in progress...
 """
 import sys
 
+import pytest
+
+_OWN = ("app", "engine", "config")
+
+
+def _is_own(mod: str) -> bool:
+    return any(mod == p or mod.startswith(p + ".") for p in _OWN)
+
+
+@pytest.fixture(autouse=True)
+def _restore_modules():
+    """_fresh re-imports the app from scratch. Put the original modules back afterwards.
+
+    Without this, every later test file kept its import-time `settings` (old session
+    token, old data dir) while `from app.server import app` loaded a fresh copy, so
+    their API calls came back 401 and ~25 unrelated tests failed in CI.
+    """
+    saved = {m: mod for m, mod in sys.modules.items() if _is_own(m)}
+    yield
+    for m in [m for m in sys.modules if _is_own(m)]:
+        del sys.modules[m]
+    sys.modules.update(saved)
+
 
 def _fresh(tmp_path, monkeypatch):
     monkeypatch.setenv("WIZZARD_DATA_DIR", str(tmp_path))
     monkeypatch.setenv("PARIS_DATA_DIR", str(tmp_path))
     for mod in list(sys.modules):
-        if mod.startswith(("app", "engine", "config")):
+        if _is_own(mod):
             del sys.modules[mod]
     import app.sourcing.research_job as rj
     return rj

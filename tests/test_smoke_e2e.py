@@ -51,7 +51,7 @@ def _reply_to(mid, frm):
     m["From"] = frm
     m["Subject"] = "Re: hi"
     m["In-Reply-To"] = mid
-    m["Message-ID"] = make_msgid()
+    m["Message-ID"] = make_msgid(domain="example.test")
     m.set_content("happy to chat")
     return m.as_bytes()
 
