@@ -1,7 +1,5 @@
 # Outreach Wizard
 
-<!-- The repository is still named Outreach-Wizzz-Ard. Renaming it to outreach-wizard is pending Henry's call. -->
-
 [![ci](https://github.com/henryhorton19-web/Outreach-Wizzz-Ard/actions/workflows/ci.yml/badge.svg)](https://github.com/henryhorton19-web/Outreach-Wizzz-Ard/actions/workflows/ci.yml)
 
 A local desktop app that researches a company, drafts a cold email that uses only facts it found, and holds every draft for my review before anything is sent.
@@ -9,13 +7,6 @@ A local desktop app that researches a company, drafts a cold email that uses onl
 ## Results
 
 I built it to find a part-time role during my exchange year in Paris.
-
-<!--
-TODO(Henry): choose the named or the neutral version of these bullets.
-Named version, if you approve naming the employer and the fund:
-- It wrote the cold email that got me my current role: Forward Deployed Analyst at <EMPLOYER>, an AI startup building sourcing software for private-markets investors.
-- Its first version, <FIRST VERSION NAME>, was built during my growth equity internship at <FUND>, a €600m fund. It produced 10+ live opportunities and doubled my outreach rate.
--->
 
 - It wrote the cold email that got me my current role: Forward Deployed Analyst at an AI startup building sourcing software for private-markets investors.
 - Its first version, built during a growth equity internship at a €600m fund, produced 10+ live opportunities and doubled my outreach rate.
