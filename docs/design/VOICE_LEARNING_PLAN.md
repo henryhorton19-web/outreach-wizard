@@ -361,6 +361,8 @@ approvals per voice for it to matter.
 - **Sparse outcomes today.** Your inbox is off, so `reply_state` is `awaiting` everywhere for now —
   the loop still works on edits alone (edits are the primary signal; replies are a *bonus* weight).
   When you connect the inbox/sweep, the reply weighting turns on with zero code change.
+  *(Status, Dec 2026: the inbox sweep was later removed in 7e09a85. Replies are marked by hand,
+  which feeds the same `reply_state`.)*
 - **Privacy.** Same posture as the rest of the app: everything local under `~/.paris_outreach`, no
   new network surface beyond the existing provider call. Voice history is just more local JSON.
 

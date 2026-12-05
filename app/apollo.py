@@ -215,7 +215,7 @@ def _build_eml(to: str, subject: str, body_text: str,
     the thread identity); otherwise one is minted.
     """
     plain = _strip_research(body_text)
-    mid = (message_id or "").strip() or make_msgid()
+    mid = (message_id or "").strip() or make_msgid(domain="outreach-wizzard.local")
     msg = EmailMessage()
     msg["To"] = to
     msg["Subject"] = subject

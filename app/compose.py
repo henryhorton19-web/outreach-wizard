@@ -69,6 +69,7 @@ TOKEN_HELP = {
     "shared_subject": "the subject you and they both worked on, when one exists",
     "why": "one sentence explaining the link, in the matcher's words",
     "recent_kind": "raise, funding, launch, hire, expansion or other",
+    "recent_raise": "Congratulations sentence for a recent raise, or empty string if absent.",
     "profile_first": "your first name",
     "candidate_first": "your first name (legacy alias)",
     "candidate_name": "your full name",
@@ -154,12 +155,43 @@ def resolve_sector_label(what_they_do: str, mandate: list | None = None) -> str:
     return _SECTOR_FALLBACK
 
 
+def _recent_raise_sentence(facts: dict, target_domain: str = "") -> str:
+    """Build a sentence mentioning a recent raise signal, or empty string if absent."""
+    press = (facts.get("press_signal") or "").lower()
+    if "raise" not in press and "funding" not in press and "capital" not in press:
+        return ""
+    amount = (facts.get("raise_amount") or "").strip()
+    round_name = (facts.get("round_name") or "").strip()
+    if amount and round_name:
+        return f"congratulations on the {amount} {round_name} round"
+    if round_name:
+        return f"congratulations on the {round_name} round"
+    if amount:
+        return f"congratulations on the {amount} raise"
+    return "congratulations on the recent funding"
+
+
 def derive_tokens(spec: dict, variables: dict | None = None) -> dict:
     company = spec.get("company", "")
     role = spec.get("role_title", "")
     proofs = spec.get("proof_points", []) or []
     recent = spec.get("recent", {}) or {}
     name = EC.CANDIDATE_PROFILE.get("name", "")
+    email = EC.CANDIDATE_PROFILE.get("email", "")
+    linkedin = EC.CANDIDATE_PROFILE.get("linkedin", "")
+    edu = EC.CANDIDATE_PROFILE.get("education", {})
+    if isinstance(edu, dict):
+        edu_str = edu.get("primary") or ", ".join(str(v) for v in edu.values() if v)
+    else:
+        edu_str = str(edu or "")
+    one_line = EC.CANDIDATE_PROFILE.get("one_line", "")
+    spine = EC.CANDIDATE_PROFILE.get("spine", "")
+    facts = (
+        spec.get("facts")
+        or spec.get("recent_raise_facts")
+        or (spec.get("cache") or {}).get("recent_raise_facts")
+        or spec
+    )
     tokens = {
         "company": company,
         "contact_first": spec.get("contact_first", "there"),
@@ -191,12 +223,19 @@ def derive_tokens(spec: dict, variables: dict | None = None) -> dict:
         # expansion | other), or "" when none. Drives CustomVoice.recent_point_templates:
         # a voice can swap a fixed block's standing text for a kind-specific opener.
         "recent_kind": (_KIND_ALIASES.get(recent.get("kind", "").strip().lower(), recent.get("kind", "").strip().lower()) if recent.get("present") else ""),
+        "recent_raise": _recent_raise_sentence(facts),
         "proof_1": proofs[0] if len(proofs) > 0 else "",
         "proof_2": proofs[1] if len(proofs) > 1 else "",
         "city": spec.get("city", "") or "",
         "candidate_name": name,
         "profile_first": (name.split(" ")[0] if name else ""),
         "candidate_first": (name.split(" ")[0] if name else ""),   # backward-compat alias
+        # Profile fields the seed voices reference ({candidate_education} and friends).
+        "candidate_email": email,
+        "candidate_linkedin": linkedin,
+        "candidate_education": edu_str,
+        "candidate_one_line": one_line,
+        "candidate_spine": spine,
         "link_strength": spec.get("link_strength") or (spec.get("link") or {}).get("link_strength", "none"),
         "shared_subject": (spec.get("link") or {}).get("shared_subject", ""),
         "why": (spec.get("link") or {}).get("why", ""),

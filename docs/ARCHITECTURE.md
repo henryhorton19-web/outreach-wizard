@@ -1,12 +1,12 @@
-# Outreach Wizz-ard Architecture & System Design
+# Outreach Wizard: Architecture and System Design
 
-This document details the software architecture, design trade-offs, and security boundaries of Outreach Wizz-ard.
+This document details the software architecture, design trade-offs, and security boundaries of Outreach Wizard.
 
 ---
 
 ## 1. System Overview
 
-Outreach Wizz-ard is a desktop application designed for fact-grounded candidate outreach. It operates via a strict **two-stage architecture** that separates web research from email composition.
+Outreach Wizard is a desktop application designed for fact-grounded candidate outreach. It operates via a strict **two-stage architecture** that separates web research from email composition.
 
 ```mermaid
 flowchart TD
@@ -20,7 +20,7 @@ flowchart TD
     Draft --> Critique[Honesty Floor Critique]
     Critique --> Queue[Desktop Review Queue & Pipeline View]
     Queue -->|Manual Approval| Outbox[Approved .eml / EMLX]
-    Outbox --> Followup[Follow-Up & Sweep Engine]
+    Outbox --> Followup[Follow-Up Cadence & Manual Outcomes]
 ```
 
 ---
@@ -71,8 +71,9 @@ Every target progresses through a deterministic lifecycle state machine:
 
 1. **Host Header Allowlist:** The embedded FastAPI server enforces a strict host allowlist rejecting non-loopback IPv4/IPv6 headers.
 2. **Keyring Integration:** Provider API keys are stored securely using the OS native keyring service (`keyring` library), avoiding plaintext key storage in config files.
-3. **Sanitised Mail File Generation:** `.eml` exports strip script tags and remote tracking pixels, ensuring safety when opened in native email clients.
-4. **Advisory Honesty Floor:** Static checks in `engine/draft_engine.py` audit numeric claims, em-dashes, and forbidden phrases without silently modifying user intent.
+3. **Plain Mail Files:** `.eml` drafts are built from the plain-text body. The HTML part is that same text, HTML-escaped (`app/apollo.py`), so a draft carries no scripts and no tracking pixels.
+4. **Advisory Honesty Floor:** Static checks in `engine/draft_engine.py` flag unsourced figures, dashes, forbidden phrases, sign-offs and presumptuous openers. `app/validate.py` turns each into a reviewer note. Nothing blocks approval and nothing is rewritten silently.
+5. **Job Persistence:** Batch draft jobs are persisted and can be resumed (`/api/draft/job/{job_id}/resume`). Each company is retried up to 3 times with exponential backoff.
 
 ---
 
@@ -95,11 +96,11 @@ The self-learning voice framework implements a 4-layer preference learning archi
 
 ---
 
-## 8. Automated Follow-Up & Compliance (`app/followups.py`, `app/sweep.py`, `app/detect.py`, `app/inbox.py`, `app/suppression.py`)
+## 8. Follow-Up & Compliance (`app/followups.py`, `app/outcomes.py`, `app/suppression.py`)
 
 - **Event-Driven Follow-Up Cadences (`app/followups.py`):** Approving an initial outreach email auto-enrolls the target in a follow-up sequence. Chains `due_at` timestamps from the original approval time using configurable per-step delay cadences (default `3-7-7`), capped.
-- **Inbox Sweep & Escalation (`app/sweep.py`, `app/detect.py`):** `detect.py` performs pure RFC822 classification (In-Reply-To/References header matching, DSN detection). On reply, pauses follow-up cadence. On bounce, auto-suppresses dead addresses in `app/suppression.py` and stages a re-draft to the next contact rung (escalates to a different contact person at the target).
-- **Read-Only IMAP Access (`app/inbox.py`):** Implements read-only IMAP polling using `imap-tools` or stdlib `imaplib`. Enforces a strict structural invariant wrapped by a guard: structurally incapable of mailbox mutation (no `APPEND`, `STORE`, `flag`, `MOVE`, `COPY`, `EXPUNGE`, or `DELETE`).
+- **Manual Outcomes & Escalation (`app/outcomes.py`):** The user marks each send replied, bounced, no response or awaiting (`POST /api/sent/{sent_id}/outcome`). A reply pauses the follow-up cadence. A bounce suppresses the dead address in `app/suppression.py` and stages (never sends) a redraft to the next contact rung, moving to a different person once the current person's address formats are spent. Marks are reversible.
+- **Automated inbox reading was removed.** Commit 7e09a85 deleted `app/inbox.py`, `app/sweep.py`, the IMAP settings and the Triage tab. `app/detect.py`, a pure RFC 822 reply and bounce classifier with no I/O, remains and is covered by tests, but nothing in the app calls it today.
 - **Suppression & Dedup (`app/suppression.py`):** Maintains a persistent do-not-contact list and archive-aware dedup to prevent re-queuing contacted or bounced addresses.
 
 ---
@@ -110,7 +111,7 @@ The self-learning voice framework implements a 4-layer preference learning archi
 
 ---
 
-## 10. Self-Learning Voice — Edit-Grounded Template Induction (`app/exemplars.py`, `app/edit_align.py`, `app/template_induct.py`, `app/exemplar_voice.py`, `app/exemplar_guards.py`, `app/exemplar_replay.py`)
+## 10. Self-Learning Voice: Edit-Grounded Template Induction (`app/exemplars.py`, `app/edit_align.py`, `app/template_induct.py`, `app/exemplar_voice.py`, `app/exemplar_guards.py`, `app/exemplar_replay.py`)
 
 - **Authored vs. Tolerated Exemplar Corpus (`app/exemplars.py`):** Stores every approved email under `learning="exemplar"` voices in JSONL format, keeping company retrieval features and block maps. Authored emails (written from scratch in Turn 0) carry a permanent weight of 3.0, while tolerated machine drafts carry a weight of 1.0. Eviction is performed by value score rather than age. Deliberately outcome-free (no reply/bounce signal).
 - **Blank-Box Authoring (`app/pipeline.py:author_blank`):** Turn 0 presents an empty draft (`machine_email = ""`) allowing the user to author the email from scratch without model involvement.
@@ -123,3 +124,29 @@ The self-learning voice framework implements a 4-layer preference learning archi
   - **Effort Freeze Detector:** Triggers `frozen = True` if user edit effort rises continuously over 4 consecutive turns.
 - **Replay Evaluation Harness (`app/exemplar_replay.py`):** Evaluates template-assisted effort reduction over baseline. Exposed via `GET /api/voices/{voice_id}/exemplar/replay`.
 
+
+---
+
+## 11. Target Sourcing (`app/sourcing/`)
+
+- **Find new targets** runs a sourcing job (`app/sourcing/research_job.py`) that harvests candidate companies, screens them against gates and an exclusion list (`app/sourcing/gates.py`, `app/sourcing/exclude.py`), and queues the survivors.
+- Only the grounded web search harvester (`app/sourcing/harvest/grounded_search.py`) is registered. The tech.eu and France Invest adapters are kept but unregistered, because they return hardcoded rows rather than live results.
+
+---
+
+## 12. Integrations
+
+| Service | Used for |
+|---|---|
+| Google Gemini (`google-genai`) | default provider: research with Google Search grounding, and drafting |
+| Anthropic API | optional provider: research with the web search tool, and drafting |
+| Apollo | bulk contact verification at approval, when a key is set |
+| OS keyring | API key storage, never a file |
+
+No email is sent by the app. Approved drafts are `.eml` files opened in the user's own mail client.
+
+---
+
+## 13. What Is Not in This Repo
+
+The personal profile (`engine/config_local.py`), the tuned voices, contact lists, staged email bodies and the contacted-exclusion set are git-ignored local state under the per-user data directory. Test fixtures use invented people and reserved `example.com` and `.test` domains. No credentials are committed.

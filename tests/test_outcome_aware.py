@@ -40,7 +40,7 @@ def _reply(to_mid, from_addr="jane@acme.com", subject="Re: Quick question", refs
     m["In-Reply-To"] = to_mid
     if refs:
         m["References"] = refs
-    m["Message-ID"] = make_msgid()
+    m["Message-ID"] = make_msgid(domain="example.test")
     m.set_content("Thanks for reaching out, happy to chat.")
     return m.as_bytes()
 
@@ -87,7 +87,7 @@ def _autoreply(to_mid):
     m["Subject"] = "Automatic reply: Out of office"
     m["In-Reply-To"] = to_mid
     m["Auto-Submitted"] = "auto-replied"
-    m["Message-ID"] = make_msgid()
+    m["Message-ID"] = make_msgid(domain="example.test")
     m.set_content("I am out of office until Monday.")
     return m.as_bytes()
 
@@ -103,14 +103,14 @@ def _sent(mid, sid="acme#0", slug="acme", sent_to="jane@acme.com", voice="role_s
 # ---- detection -------------------------------------------------------------
 
 def test_reply_via_in_reply_to():
-    mid = make_msgid()
+    mid = make_msgid(domain="example.test")
     idx = detect.build_sent_index([_sent(mid)])
     res = detect.classify(_reply(mid), idx)
     assert res["kind"] == "reply" and res["sent_id"] == "acme#0"
 
 
 def test_reply_via_references_when_no_in_reply_to():
-    mid = make_msgid()
+    mid = make_msgid(domain="example.test")
     idx = detect.build_sent_index([_sent(mid)])
     m = EmailMessage()
     m["From"] = "jane@acme.com"; m["Subject"] = "Re: hi"
@@ -121,7 +121,7 @@ def test_reply_via_references_when_no_in_reply_to():
 
 
 def test_subject_re_alone_is_not_a_reply():
-    mid = make_msgid()
+    mid = make_msgid(domain="example.test")
     idx = detect.build_sent_index([_sent(mid)])
     m = EmailMessage()
     m["From"] = "stranger@else.com"; m["Subject"] = "Re: Quick question"
@@ -131,7 +131,7 @@ def test_subject_re_alone_is_not_a_reply():
 
 
 def test_message_id_collision_uses_sender_tiebreak():
-    mid = make_msgid()
+    mid = make_msgid(domain="example.test")
     a = _sent(mid, sid="acme#0", sent_to="jane@acme.com")
     b = _sent(mid, sid="acme#1", slug="acme", sent_to="jane@acme.nl")
     idx = detect.build_sent_index([a, b])
@@ -140,7 +140,7 @@ def test_message_id_collision_uses_sender_tiebreak():
 
 
 def test_hard_bounce_detected_not_reply():
-    mid = make_msgid()
+    mid = make_msgid(domain="example.test")
     idx = detect.build_sent_index([_sent(mid)])
     res = detect.classify(_dsn_hard(), idx)
     assert res["kind"] == "bounce" and res["bounce"] == "hard"
@@ -153,7 +153,7 @@ def test_soft_bounce_stays_awaiting():
 
 
 def test_auto_reply_not_counted():
-    mid = make_msgid()
+    mid = make_msgid(domain="example.test")
     idx = detect.build_sent_index([_sent(mid)])
     res = detect.classify(_autoreply(mid), idx)
     assert res["kind"] == "ignore"
@@ -162,7 +162,7 @@ def test_auto_reply_not_counted():
 # ---- outcome effects ---------------------------------------------------------
 
 def test_sweep_reply_pauses_followup_and_records():
-    mid = make_msgid()
+    mid = make_msgid(domain="example.test")
     store.upsert_sent_item(_sent(mid))
     fu = FollowUp(id="acme__f1", parent_slug="acme", name="Acme", step=1,
                   original_approved_at="2026-07-01T00:00:00+00:00",
@@ -176,7 +176,7 @@ def test_sweep_reply_pauses_followup_and_records():
 
 
 def test_sweep_bounce_autosuppresses_and_no_autosend():
-    mid = make_msgid()
+    mid = make_msgid(domain="example.test")
     ladder = [{"email": "jane@acme.com", "source": "research", "confidence": "medium"},
               {"email": "jane.doe@acme.com", "source": "pattern", "confidence": "low"}]
     store.upsert_sent_item(_sent(mid, ladder=ladder))
@@ -195,10 +195,10 @@ def test_reply_rate_excludes_bounces_and_gates_min_n(monkeypatch):
     st = S.load_settings(); st.voice_stats_min_n = 3
     monkeypatch.setattr(S, "load_settings", lambda: st)
     # 4 sent: 2 replied, 1 bounced, 1 awaiting -> denom = 4-1 = 3 >= min_n
-    store.upsert_sent_item(_sent(make_msgid(), sid="a#0", rs=ReplyState.replied))
-    store.upsert_sent_item(_sent(make_msgid(), sid="a#1", rs=ReplyState.replied))
-    store.upsert_sent_item(_sent(make_msgid(), sid="a#2", rs=ReplyState.bounced))
-    store.upsert_sent_item(_sent(make_msgid(), sid="a#3", rs=ReplyState.awaiting))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="a#0", rs=ReplyState.replied))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="a#1", rs=ReplyState.replied))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="a#2", rs=ReplyState.bounced))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="a#3", rs=ReplyState.awaiting))
     buckets = voice_stats.rebuild_all()
     b = buckets["role_small"]
     assert b["sent"] == 4 and b["replied"] == 2 and b["bounced"] == 1
@@ -210,7 +210,7 @@ def test_reply_rate_excludes_bounces_and_gates_min_n(monkeypatch):
 def test_below_min_n_is_not_enough_data(monkeypatch):
     st = S.load_settings(); st.voice_stats_min_n = 15
     monkeypatch.setattr(S, "load_settings", lambda: st)
-    store.upsert_sent_item(_sent(make_msgid(), sid="a#0", rs=ReplyState.replied))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="a#0", rs=ReplyState.replied))
     buckets = voice_stats.rebuild_all()
     assert buckets["role_small"]["enough_data"] is False
     assert buckets["role_small"]["reply_rate"] is None
@@ -263,9 +263,9 @@ def test_pipeline_empty_replied_bounced_pre_inbox():
 
 
 def test_pipeline_sent_and_stages():
-    store.upsert_sent_item(_sent(make_msgid(), sid="a#0", rs=ReplyState.replied))
-    store.upsert_sent_item(_sent(make_msgid(), sid="b#0", slug="b", rs=ReplyState.bounced))
-    store.upsert_sent_item(_sent(make_msgid(), sid="c#0", slug="c", rs=ReplyState.awaiting))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="a#0", rs=ReplyState.replied))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="b#0", slug="b", rs=ReplyState.bounced))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="c#0", slug="c", rs=ReplyState.awaiting))
     board = pipeline_view.assemble()
     assert len(board["columns"]["replied"]) == 1
     assert len(board["columns"]["bounced"]) == 1
@@ -274,7 +274,7 @@ def test_pipeline_sent_and_stages():
 
 
 def test_pipeline_mark_no_response_terminal():
-    store.upsert_sent_item(_sent(make_msgid(), sid="a#0", rs=ReplyState.awaiting))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="a#0", rs=ReplyState.awaiting))
     assert pipeline_view.mark("acme", "no_response") is True
     board = pipeline_view.assemble()
     assert len(board["columns"]["no_response"]) == 1
@@ -298,7 +298,7 @@ def test_bounce_retry_stages_approvable_draft_not_send(monkeypatch, tmp_path):
     store.save_cache("acme", cache)
     ladder = [{"email": "jane@acme.com", "source": "research", "confidence": "medium"},
               {"email": "jane.doe@acme.com", "source": "pattern", "confidence": "low"}]
-    store.upsert_sent_item(_sent(make_msgid(), ladder=ladder))
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), ladder=ladder))
 
     from app.providers.base import make_provider
     provider = make_provider("stub", None)
@@ -347,14 +347,14 @@ def test_routing_suggest_reorders_only_when_intervals_separate(monkeypatch, tmp_
     monkeypatch.setattr(S, "load_settings", lambda: st)
     # v_strong: 9/10 replied; v_weak: 1/10 replied -> clearly separated intervals
     for i in range(9):
-        store.upsert_sent_item(_sent(make_msgid(), sid=f"s#{i}", slug="s", voice="v_strong",
+        store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid=f"s#{i}", slug="s", voice="v_strong",
                                      rs=ReplyState.replied))
-    store.upsert_sent_item(_sent(make_msgid(), sid="s#9", slug="s", voice="v_strong",
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="s#9", slug="s", voice="v_strong",
                                  rs=ReplyState.awaiting))
-    store.upsert_sent_item(_sent(make_msgid(), sid="w#0", slug="w", voice="v_weak",
+    store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid="w#0", slug="w", voice="v_weak",
                                  rs=ReplyState.replied))
     for i in range(1, 10):
-        store.upsert_sent_item(_sent(make_msgid(), sid=f"w#{i}", slug="w", voice="v_weak",
+        store.upsert_sent_item(_sent(make_msgid(domain="example.test"), sid=f"w#{i}", slug="w", voice="v_weak",
                                      rs=ReplyState.awaiting))
     from app import pipeline
     cache = {"company": {"role_exists": True, "company_size": "small"}}
