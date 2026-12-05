@@ -63,7 +63,7 @@ _CREDENTIAL_SIGNATURES = (
     ("growth_equity", ("summer in growth equity", "growth equity doing commercial diligence",
                        "commercial diligence")),
     ("tutoring_business", ("tutoring business",)),
-    ("fund_internationalisation", ("internationalisation",)),
+    ("internationalisation", ("internationalisation",)),
 )
 
 _RECENT = 5          # how far back to look; beyond this the operator's own style has moved on
