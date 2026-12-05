@@ -1,17 +1,15 @@
 # docs/
 
-- `design/` — Reference documentation that describes current system architecture, setup, schemas, voice learning, follow-up sequencing, and outcome design.
-  - `FIRST_TIME_SETUP.md`
-  - `FOLLOWUP_ARCHITECTURE.md`
-  - `FOLLOWUP_RESEARCH_NOTES.md`
-  - `MANUAL_OUTCOMES_BUILD.md`
-  - `OUTCOME_AWARE_BUILD.md`
-  - `SCHEMA.md`
-  - `SYNC_SETUP.md`
-  - `VOICE_LEARNING_BUILD.md`
-  - `VOICE_LEARNING_PLAN.md`
-- `build-log/` — Historical planning and fix notes from earlier development, kept for provenance and technical audit trail.
-  - `CONSOLIDATION_PLAN.md`
-  - `FIXES.md`
-  - `FRONTEND_FIXES.md`
-  - `PROFILE_AND_NAVIGATION_FIXES.md`
+- `ARCHITECTURE.md`: system design, subsystem by subsystem, plus integrations and what stays local.
+- `ENGINEERING.md`: key decisions, trade-offs and failures, with what each taught.
+- `decisions/`: short decision records.
+  - `history_retention.md`
+- `design/`: design specs and build summaries, kept as a record. Some describe features since removed; each says so at the top.
+  - `FIRST_TIME_SETUP.md`: first run, profile and API keys.
+  - `SCHEMA.md`: research cache, voice and profile schemas.
+  - `SYNC_SETUP.md`: the optional two-repo sync (public code, private data).
+  - `VOICE_LEARNING_PLAN.md`, `VOICE_LEARNING_BUILD.md`: learning voices from edits.
+  - `EXEMPLAR_VOICE_BUILD.md`: edit-grounded template induction.
+  - `FOLLOWUP_ARCHITECTURE.md`, `FOLLOWUP_RESEARCH_NOTES.md`: follow-up cadences.
+  - `OUTCOME_AWARE_BUILD.md`, `MANUAL_OUTCOMES_BUILD.md`: outcomes, suppression and bounce escalation.
+- `images/`: README screenshots.

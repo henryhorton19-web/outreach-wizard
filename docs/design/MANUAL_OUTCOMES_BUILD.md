@@ -1,5 +1,9 @@
 # Manual Outcome Control + Person-Aware Bounce Re-Targeting — Build Summary
 
+> **Status (Dec 2026):** automated inbox reading described here (`app/inbox.py`, `app/sweep.py`,
+> the IMAP settings and the Triage tab) was removed in commit 7e09a85. Outcomes are now marked by
+> hand through `app/outcomes.py`, which applies the same effects. This file is kept as a build record.
+
 Two capabilities layered onto the outcome-aware app, additive and opt-in. With no `contacts_alt`
 in a cache and no manual marks, the app behaves byte-for-byte as before ("off = today").
 
