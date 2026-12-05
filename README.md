@@ -1,6 +1,6 @@
 # Outreach Wizard
 
-[![ci](https://github.com/henryhorton19-web/Outreach-Wizzz-Ard/actions/workflows/ci.yml/badge.svg)](https://github.com/henryhorton19-web/Outreach-Wizzz-Ard/actions/workflows/ci.yml)
+[![ci](https://github.com/henryhorton19-web/outreach-wizard/actions/workflows/ci.yml/badge.svg)](https://github.com/henryhorton19-web/outreach-wizard/actions/workflows/ci.yml)
 
 A local desktop app that researches a company, drafts a cold email that uses only facts it found, and holds every draft for my review before anything is sent.
 
@@ -57,7 +57,7 @@ Subsystem detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Engineering deci
 Needs Python 3.11, 3.12 or 3.13.
 
 ```bash
-git clone https://github.com/henryhorton19-web/Outreach-Wizzz-Ard.git outreach-wizard
+git clone https://github.com/henryhorton19-web/outreach-wizard.git outreach-wizard
 cd outreach-wizard
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
