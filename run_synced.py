@@ -2,7 +2,7 @@
 """Cross-platform launcher for Outreach Wizz-ard (Desktop App + Auto Git Sync).
 
 Performs:
-1. Public Code Repo Sync: `git pull` before launching, and auto-commit/push on exit if code changed.
+1. Public Code Repo Sync: `git pull` before launching, and auto-commit/push on exit if code changed, only when OUTREACH_AUTO_SYNC=1.
 2. Private Data Repo Sync: Checks `DATA_DIR` and pulls before launching (app/sync.py handles runtime & exit sync).
 3. Desktop App Launch: Executes main.py in desktop window mode.
 """
@@ -140,8 +140,12 @@ def main() -> int:
     print("-" * 60)
     print("[app] Desktop application closed.")
 
-    # 4. Post-exit sync & auto-commit
-    if git_exe and (project_dir / ".git").exists():
+    # 4. Post-exit sync & auto-commit. Off unless OUTREACH_AUTO_SYNC=1: committing and
+    # pushing whatever changed in a session, to a public repo, must be an explicit choice.
+    auto_sync = os.environ.get("OUTREACH_AUTO_SYNC") == "1"
+    if git_exe and (project_dir / ".git").exists() and not auto_sync:
+        print("\n[sync] Auto-commit and push are off. Set OUTREACH_AUTO_SYNC=1 to turn them on.")
+    if auto_sync and git_exe and (project_dir / ".git").exists():
         print("\n[sync] Checking for code changes in public repository...")
         status_res = run_git(git_exe, ["status", "--porcelain"], project_dir, silent=True)
         dirty = status_res.returncode == 0 and bool((status_res.stdout or "").strip())
