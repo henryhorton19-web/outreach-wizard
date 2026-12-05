@@ -2,7 +2,7 @@
 
 ## 1. Problem Statement and Architectural Constraints
 
-Personalized outreach requires thorough per-target research to produce relevant communications. Performing manual research for every prospect is slow, while ungrounded language model generation risks fabricating company metrics, customer logos, or contact details. The primary technical constraint of Outreach Wizz-ard was designing a system capable of producing highly tailored outreach emails without either hallucinating target facts or incurring expensive, repetitive web research calls whenever a user edits a template or requests a redraft.
+Personalized outreach requires thorough per-target research to produce relevant communications. Performing manual research for every prospect is slow, while ungrounded language model generation risks fabricating company metrics, customer logos, or contact details. The primary technical constraint of Outreach Wizard was designing a system capable of producing highly tailored outreach emails without either hallucinating target facts or incurring expensive, repetitive web research calls whenever a user edits a template or requests a redraft.
 
 To solve this, the application enforces a strict boundary between web-grounded research retrieval and deterministic email drafting.
 
@@ -13,10 +13,10 @@ The system decouples web-grounded research from draft composition using a valida
 
 *Trade-off:* Decoupling research from composition means redrafts and template tweaks complete instantly with zero additional model latency or API expense. The trade-off is cache staleness: if a company announces a new milestone after initial ingestion, the research cache must be manually invalidated to reflect the update.
 
-### Hard Verification Floor Over Advisory Warnings
-Rather than surfacing soft warnings when a model includes an unsourced statistic, Outreach Wizz-ard implements a hard verification floor (`engine/draft_engine.py`). Every numerical figure, customer reference, and milestone claim in a generated draft is cross-checked against allowed research facts and candidate profile data. Any draft containing an unsourced claim or domain discrepancy is rejected automatically.
+### Advisory Checks, Human Gate
+Every figure in a machine draft is checked against the research facts and the candidate profile (`numeric_guard` in `engine/draft_engine.py`), alongside checks for dashes, forbidden phrases, sign-offs and presumptuous openers. A failed check becomes a plain-English note on the draft (`app/validate.py`). Nothing is rejected automatically and Approve has no lint requirement: the reviewer is the gate.
 
-*Trade-off:* A hard gate occasionally rejects acceptable drafts that express a fact using unusual phrasing. However, accepting this slight over-rejection rate guarantees that no fabricated figures or unsupported claims reach sent communications.
+*Trade-off:* A note can be ignored, so the guarantee rests on review rather than code. In exchange, a draft that states a sourced fact in unusual words is never thrown away, and the reviewer's edits, which feed voice learning, stay the source of truth.
 
 ### Hybrid Retrieval Before LLM Reranking
 Candidate experience selection uses a keyword-based recall stage prior to optional LLM reranking. The domain matcher ranks experiences by keyword overlap against target attributes, producing a constrained shortlist before invoking a model reranker.
