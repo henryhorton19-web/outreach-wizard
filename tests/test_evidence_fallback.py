@@ -36,7 +36,7 @@ def test_the_fallback_carries_no_firm_identity(monkeypatch):
                         dict(C.CANDIDATE_PROFILE, experiences={}), raising=False)
     blob = str(de.select_evidence(_cache(), prefer=[], pin=[], exclude=[],
                                  weights={}, count=2)).lower()
-    for bad in ("hpe", "growth equity investor", "eur10m", "40m"):
+    for bad in ("growth equity investor", "eur10m", "40m"):
         assert bad not in blob, f"fallback asserts identity: {bad!r}"
 
 

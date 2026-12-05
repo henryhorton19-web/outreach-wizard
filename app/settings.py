@@ -42,23 +42,14 @@ def _env(name: str) -> str | None:
 
 def _data_root() -> Path:
     """Per-user writable dir for batch JSON, caches, audit records, settings.
-    Windows: %APPDATA%\\OutreachWizzard ; else ~/.hpe_growth_outreach . Overridable via WIZZARD_DATA_DIR / PARIS_DATA_DIR."""
+    Windows: %APPDATA%\\OutreachWizard ; else ~/.outreach_wizard . Overridable via WIZZARD_DATA_DIR / PARIS_DATA_DIR."""
     override = _env("DATA_DIR")
     if override:
         return Path(override)
     if os.name == "nt":
         base = os.environ.get("APPDATA") or str(Path.home())
-        target = Path(base) / "HPEGrowthOutreach"
-        legacy = Path(base) / "HPEGrowthOutreach_none"
-    else:
-        target = Path.home() / ".hpe_growth_outreach"
-        legacy = Path.home() / ".hpe_growth_outreach_none"
-    if not target.exists() and legacy.exists():
-        import sys
-        print(f"  [settings] Notice: Legacy data directory found at {legacy}. "
-              f"If you wish to migrate your data, copy its contents to {target}.",
-              file=sys.stderr)
-    return target
+        return Path(base) / "OutreachWizard"
+    return Path.home() / ".outreach_wizard"
 
 
 def _default_outbox_dir() -> Path:
@@ -172,8 +163,8 @@ def undefined_voice_tokens(voice: dict, known: set | None = None) -> set:
     that would move a working voice aside:
 
       * Only fixed-block `text` is examined. Guidance is instruction prose for the
-        model and legitimately names tokens without shipping them; the shipped imran
-        voice mentions {detail} that way.
+        model and legitimately names tokens without shipping them; a shipped
+        voice may mention {detail} that way.
       * A voice's own `variables` keys count as defined, because compose merges them
         into the token set.
     """
@@ -356,7 +347,7 @@ VALID_VOICES = ("no_role_small", "role_small", "role_large")
 class Settings:
     provider: str = "gemini"                     # gemini (default) | anthropic | stub
     # chief_of_staff was a personal job-search voice and is not shipped here.
-    default_voice: str = "chief_of_staff"        # shipped in app/seed_voices; "imran" was a private voice a clone does not have
+    default_voice: str = "chief_of_staff"        # shipped in app/seed_voices, so a fresh clone has it
     last_session_voice: str = ""                 # session voice remembered across app restarts
     gemini_model: str = DEFAULT_GEMINI_MODEL     # research + base (2.5-flash)
     anthropic_model: str = DEFAULT_ANTHROPIC_MODEL
@@ -638,7 +629,7 @@ def save_settings(s: Settings) -> None:
         atomic_write_text(SETTINGS_FILE, json.dumps(s.sanitized(), indent=2))
     except OSError as e:
         raise RuntimeError(f"Permission or disk error writing to {SETTINGS_FILE}: {e}. "
-                           "If on macOS, check ownership via 'sudo chown -R $(whoami) ~/.hpe_growth_outreach'") from e
+                           "If on macOS, check ownership via 'sudo chown -R $(whoami) ~/.outreach_wizard'") from e
 
 
 # ---- per-launch security token ---------------------------------------------

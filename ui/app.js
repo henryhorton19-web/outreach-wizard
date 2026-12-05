@@ -1764,7 +1764,7 @@ async function doExport() {
     const blob = await res.blob();
     const cd = res.headers.get("content-disposition") || "";
     const m = cd.match(/filename="([^"]+)"/);
-    const name = m ? m[1] : "hpe_growth_outreach.csv";
+    const name = m ? m[1] : "outreach_wizard.csv";
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = name; a.click();
     URL.revokeObjectURL(url);

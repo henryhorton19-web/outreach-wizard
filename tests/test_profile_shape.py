@@ -2,7 +2,7 @@ import app.profile_shape as ps
 
 
 def test_mixed_row_is_flagged():
-    exp = {"hpe": {"anchor": "I diligenced software and shipped an outreach system."}}
+    exp = {"fund": {"anchor": "I diligenced software and shipped an outreach system."}}
     assert ps.split_suggestions(exp)
 
 
