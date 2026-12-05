@@ -356,7 +356,7 @@ VALID_VOICES = ("no_role_small", "role_small", "role_large")
 class Settings:
     provider: str = "gemini"                     # gemini (default) | anthropic | stub
     # chief_of_staff was a personal job-search voice and is not shipped here.
-    default_voice: str = "imran"                 # fallback voice id when no voice is tagged for a situation
+    default_voice: str = "chief_of_staff"        # shipped in app/seed_voices; "imran" was a private voice a clone does not have
     last_session_voice: str = ""                 # session voice remembered across app restarts
     gemini_model: str = DEFAULT_GEMINI_MODEL     # research + base (2.5-flash)
     anthropic_model: str = DEFAULT_ANTHROPIC_MODEL
