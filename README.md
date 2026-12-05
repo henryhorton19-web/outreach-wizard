@@ -2,83 +2,80 @@
 
 [![ci](https://github.com/henryhorton19-web/outreach-wizard/actions/workflows/ci.yml/badge.svg)](https://github.com/henryhorton19-web/outreach-wizard/actions/workflows/ci.yml)
 
-A local desktop app that researches a company, drafts a cold email that uses only facts it found, and holds every draft for my review before anything is sent.
+A desktop app I built for cold email. Give it a company and it researches it, finds the part of my background most relevant to that company, and drafts a short email built on what the research found. Each draft waits for me to approve it, and the app can't send email itself.
 
-## Results
+## What it did for me
 
-I built it to find a part-time role during my exchange year in Paris.
+I first built it during a growth equity internship to reach founders. That version turned up more than 10 live investment opportunities for the fund and doubled the number of founders I contacted each week. This repository is the rebuild, which I made to find a part-time job during my exchange year in Paris. An email it drafted got me my current role at an AI startup.
 
-- It wrote the cold email that got me my current role: Forward Deployed Analyst at an AI startup building sourcing software for private-markets investors.
-- Its first version, built during a growth equity internship at a €600m fund, produced 10+ live opportunities and doubled my outreach rate.
-
-![Review queue with three drafts awaiting approval](docs/images/review-queue.png)
-*The review queue, running offline on invented data. Each draft waits for Approve.*
+![Review queue with three drafts waiting for approval](docs/images/review-queue.png)
+*The review queue, here running offline on made-up data.*
 
 ![Voice editor with a live preview](docs/images/voice-editor.png)
-*The voice editor. Fixed blocks are written by me; AI blocks are filled per company.*
+*The voice editor. A voice is a saved writing style: sentences I wrote, plus slots the model fills in for each company.*
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    Targets[Targets: paste, CSV or tracker] --> Research[Research, with web search]
-    Research --> Cache[(Research cache JSON)]
-    Cache --> Match[Link matcher]
-    Match --> Compose[Compose, no web access]
-    Compose --> Checks[Honesty checks]
+    Targets[Companies: pasted, CSV or Excel tracker] --> Research[Research, with web search]
+    Research --> Cache[(Research notes)]
+    Cache --> Match[Pick the relevant experience]
+    Match --> Compose[Draft, no web access]
+    Compose --> Checks[Checks]
     Checks --> Review[Review queue]
-    Review -->|I approve| Eml[.eml draft in my mail client]
-    Eml --> Follow[Follow-up cadence and outcomes]
+    Review -->|I approve| Eml[Unsent email in my mail client]
+    Eml --> Follow[Follow-ups and outcomes]
 ```
 
-1. **Research** (`app/research.py`) searches the web for one company and writes a schema-validated cache: what it does, recent news, proof points and likely contacts.
-2. **The link matcher** (`app/link_matcher.py`) picks which of my experiences is relevant. A free domain match shortlists, then one model call reranks. The reranker can demote a link but never invent one.
-3. **Compose** (`app/compose.py`, `app/pipeline.py`) writes the email from the cache and my profile only, in the selected voice.
-4. **Honesty checks** (`engine/draft_engine.py`) flag unsourced figures, dashes, banned phrases, presumptuous openers and length problems. They warn; they never discard a draft.
-5. **Approval** verifies the address with Apollo when a key is set, writes an audit record and saves an unsent `.eml` that opens in my mail client. It also enrols a follow-up cadence (`app/followups.py`).
-6. **Outcomes** are marked by hand. A reply pauses the cadence. A bounce suppresses the address and stages a redraft to the next contact (`app/outcomes.py`).
+1. Research looks the company up on the web and saves structured notes: what it does, recent news, figures worth citing and likely contacts (`app/research.py`).
+2. The app then picks which of my experiences fits best. A keyword match between the research notes and the subjects of my past work makes a shortlist of three, and one model call ranks them and explains the link. It can only choose from the shortlist (`app/link_matcher.py`).
+3. A second model call writes the email from the notes and my profile, in the chosen voice (`app/compose.py`).
+4. Checks flag any figure that isn't in the notes, phrases I've banned, openers that guess at the company's situation instead of citing a researched fact, and emails that run long. They add warnings, and I decide what to change (`engine/draft_engine.py`, `app/opener_check.py`).
+5. When I approve, the app can check the address with Apollo, a contact-data service, if I've given it a key. It then saves an unsent email that opens in my mail client, and sets a due date for a follow-up, three days later by default. When it falls due, the app drafts it and it goes through the same approval (`app/followups.py`).
+6. I mark replies and bounces myself. A reply stops the follow-ups. A bounce blocks that address, and the app prepares the same email for a new address: first another likely format of the same person's address, then the next person at the company. Each retry waits for my approval (`app/outcomes.py`).
 
-Subsystem detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Engineering decisions and failures: [docs/ENGINEERING.md](docs/ENGINEERING.md).
+More detail on each part: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions and what went wrong: [docs/ENGINEERING.md](docs/ENGINEERING.md).
 
-## Decisions and why
+## Three decisions
 
-- **Research is split from drafting, so the writer can't hallucinate a source.** Only the research call has a web search tool. The compose call gets the cache and my profile and nothing else, and every figure in the draft is checked against them, so an invented fact shows up as a flag instead of slipping through.
-- **Nothing sends without my approval.** The app has no SMTP code. Approval produces a draft in my own mail client, and I press send. A do-not-contact list and dedup stop me writing to a bounced or already-contacted address twice.
-- **Voices learn from my edits.** Every approval stores the machine draft beside what I actually sent (`app/edit_ledger.py`). The learning loop proposes small, bounded changes to a voice (`app/voice_learning.py`), and the optimiser scores candidates against held-out past edits and promotes the winner as an A/B challenger instead of overwriting the original (`app/voice_optimize.py`). Reply rates are shown with Wilson intervals, never a bare percentage (`app/voice_stats.py`).
+Only the research step can search the web. The drafting step gets the research notes and my profile and nothing else, so facts about the company should come from the notes. The model can still make things up, so the checks compare every figure in the draft with the notes and flag any they can't find. Anything else it claims, I check when I review.
 
-## What I'd change
+The app has no code for sending email. Approving a draft opens it in my own mail client, and I press send there. A do-not-contact list and a record of past emails stop me writing twice to the same person or to an address that bounced.
 
-- **It is a local desktop app with one user.** State lives in JSON files in a per-user folder. That kept it simple and private, but it can't be shared or run on a schedule.
-- **Outcomes depend on me.** Replies and bounces are marked by hand, so the stats are only as good as my discipline.
-- **v2 fixes both.** Its successor, Panopticon (private for now), moves to a database and scheduled runs.
+Voices learn from my edits. Each approval stores the app's draft next to what I sent (`app/edit_ledger.py`). From those pairs the app proposes changes to a voice's example sentences and rules, and scores each proposal on past edits it didn't learn from. The best one becomes a second version of the voice. New drafts are split between the two versions, and the new one replaces the original only if its reply rate is clearly higher (`app/voice_learning.py`, `app/voice_optimize.py`). The app shows every reply rate with a 95% confidence interval, so a voice that got 2 replies from 5 emails doesn't look better than it is (`app/voice_stats.py`).
 
-## Run it locally
+## Its limits
 
-Needs Python 3.11, 3.12 or 3.13.
+It's a desktop app for one person, and it keeps its data in files on my machine. That made it simple and private, but it can't be shared, and it only works while the app is open. I also mark replies by hand, so the reply rates are only as good as my record-keeping, and one person's outreach takes a long time to produce enough replies to tell two voices apart. I'm now building a successor, Panopticon, a job-search system with a database and scheduled runs.
+
+## Run it
+
+You need Python 3.11, 3.12 or 3.13.
 
 ```bash
-git clone https://github.com/henryhorton19-web/outreach-wizard.git outreach-wizard
+git clone https://github.com/henryhorton19-web/outreach-wizard.git
 cd outreach-wizard
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-Try it offline, with no API keys and an invented profile:
+To try it offline with no API keys and a made-up profile (the settings start with `WIZZARD_`, the app's working name):
 
 ```bash
 WIZZARD_PROVIDER=stub WIZZARD_PROFILE_SOURCE=fixture WIZZARD_DATA_DIR=./demo-data python main.py
 ```
 
-For real use, copy `engine/config_local.example.py` to `engine/config_local.py`, fill in your profile, start with `python main.py` and add an Anthropic or Gemini key in Settings. Keys are kept in the OS keyring, never in a file. Full setup: [docs/design/FIRST_TIME_SETUP.md](docs/design/FIRST_TIME_SETUP.md).
+For real use, copy `engine/config_local.example.py` to `engine/config_local.py`, fill in your profile, start it with `python main.py`, and add an Anthropic or Gemini key in Settings. The app stores keys in your operating system's keychain. Full setup: [docs/design/FIRST_TIME_SETUP.md](docs/design/FIRST_TIME_SETUP.md).
 
-Run the tests the way CI does:
+To run the tests as CI does:
 
 ```bash
 WIZZARD_PROVIDER=stub WIZZARD_NO_KEYRING=1 PYTHONPATH=. python -m pytest tests/ -q
 ```
 
-Your profile, tuned voices, contact lists and drafts are git-ignored local state. Test fixtures use invented people and reserved `example.com` and `.test` domains.
+Your profile, voices, contact lists and drafts stay on your machine and out of git. The tests use made-up people and `example.com` addresses.
 
 ## Licence
 
