@@ -1,12 +1,16 @@
 """sector_label names the market a company operates in, for mid-sentence use.
 
-The theo voice ships "monitoring developments in {sector_label}" as fixed text and
+A voice shipped "monitoring developments in {sector_label}" as fixed text and
 derive_tokens never emitted the token, so a founder received the literal string.
 
 what_they_do describes the COMPANY ("a B2B SaaS platform for local marketing"); the
 sentence needs a MARKET ("developments in local marketing"), so the value is derived.
 """
+import json
 import os
+import pathlib
+
+import pytest
 
 os.environ.setdefault("WIZZARD_PROFILE_SOURCE", "fixture")
 
@@ -75,12 +79,17 @@ def test_real_portfolio_descriptions_produce_sensible_markets():
         assert _label(desc) == expected, f"{desc!r} gave {_label(desc)!r}"
 
 
-def test_the_theo_voice_no_longer_ships_an_unfillable_token():
-    """This is the bug that motivated the plan."""
-    import json
-    import pathlib
+SEED_VOICES = sorted(
+    (pathlib.Path(__file__).parent.parent / "app" / "seed_voices").glob("*.json"))
+
+
+@pytest.mark.parametrize("path", SEED_VOICES, ids=lambda p: p.stem)
+def test_no_seed_voice_ships_an_unfillable_token(path):
+    """This is the bug that motivated the plan, checked across every public seed voice.
+
+    It used to read a private voice from the git-ignored seed_voices_local/, so it
+    only passed on the author's machine and failed in CI.
+    """
     from app.settings import undefined_voice_tokens, _known_voice_tokens
-    voice = json.loads(
-        (pathlib.Path(__file__).parent.parent / "app/seed_voices/theo.json")
-        .read_text(encoding="utf-8"))
+    voice = json.loads(path.read_text(encoding="utf-8"))
     assert undefined_voice_tokens(voice, _known_voice_tokens()) == set()
