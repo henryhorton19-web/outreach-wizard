@@ -188,3 +188,16 @@ def test_push_failure_is_reported_loudly(repo, tmp_path):
 
     assert "PUSH FAILED" in out
     assert _ahead(work, env) >= 1, "the commit should still exist locally"
+
+
+def test_auto_sync_is_off_by_default(repo):
+    """Without OUTREACH_AUTO_SYNC=1 the launcher neither commits nor pushes."""
+    work, env = repo
+    env = {k: v for k, v in env.items() if k != "OUTREACH_AUTO_SYNC"}
+    (work / "SESSION_NOTE.md").write_text("# note\n", encoding="utf-8")
+
+    out = _launch(work, env)
+
+    assert "Auto-commit and push are off" in out
+    assert "SESSION_NOTE.md" in _git(work, "status", "--porcelain", env=env)
+    assert _ahead(work, env) == 0
