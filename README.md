@@ -50,7 +50,7 @@ Subsystem detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Engineering deci
 
 - **It is a local desktop app with one user.** State lives in JSON files in a per-user folder. That kept it simple and private, but it can't be shared or run on a schedule.
 - **Outcomes depend on me.** Replies and bounces are marked by hand, so the stats are only as good as my discipline.
-- **v2 fixes both.** Its successor, Panopticon (private for now), moves to a database and scheduled runs.
+- **v2 fixes both.** Its successor, [Panopticon](https://github.com/henryhorton19-web/panopticon-demo), moves to a database and scheduled runs.
 
 ## Run it locally
 
