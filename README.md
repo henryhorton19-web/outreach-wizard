@@ -47,7 +47,7 @@ Voices learn from my edits. Each approval stores the app's draft next to what I 
 
 ## Its limits
 
-It's a desktop app for one person, and it keeps its data in files on my machine. That made it simple and private, but it can't be shared, and it only works while the app is open. I also mark replies by hand, so the reply rates are only as good as my record-keeping, and one person's outreach takes a long time to produce enough replies to tell two voices apart. I'm now building a successor, Panopticon, a job-search system with a database and scheduled runs.
+It's a desktop app for one person, and it keeps its data in files on my machine. That made it simple and private, but it can't be shared, and it only works while the app is open. I also mark replies by hand, so the reply rates are only as good as my record-keeping, and one person's outreach takes a long time to produce enough replies to tell two voices apart. Its successor, [Panopticon](https://github.com/henryhorton19-web/panopticon-demo), is a job-search system with a database and scheduled runs.
 
 ## Run it
 
